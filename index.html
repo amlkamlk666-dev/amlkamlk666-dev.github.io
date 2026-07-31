@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小宇 — 用文字记录世界</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --ink: #2c2c2c;
+    --paper: #fdfaf6;
+    --warm: #c17d4b;
+    --warm-light: #f5ebe0;
+    --accent: #8b5e3c;
+    --subtle: #e8ddd0;
+  }
+
+  body {
+    font-family: 'Noto Sans SC', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    line-height: 1.8;
+    overflow-x: hidden;
+  }
+
+  /* ── Navigation ── */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    padding: 16px 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 100;
+    transition: background 0.3s, box-shadow 0.3s;
+  }
+  nav.scrolled {
+    background: rgba(253, 250, 246, 0.92);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 1px 20px rgba(0,0,0,0.06);
+  }
+  .nav-logo {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .nav-links { display: flex; gap: 32px; list-style: none; }
+  .nav-links a {
+    text-decoration: none;
+    color: var(--ink);
+    font-size: 0.92rem;
+    font-weight: 400;
+    position: relative;
+    padding: 4px 0;
+    transition: color 0.25s;
+  }
+  .nav-links a::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0;
+    width: 0; height: 1.5px;
+    background: var(--warm);
+    transition: width 0.25s;
+  }
+  .nav-links a:hover { color: var(--warm); }
+  .nav-links a:hover::after { width: 100%; }
+
+  /* ── Hero ── */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 0 24px;
+    position: relative;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: 20%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, var(--warm-light) 0%, transparent 70%);
+    border-radius: 50%;
+    z-index: -1;
+    opacity: 0.6;
+  }
+  .hero-greeting {
+    font-size: 1.1rem;
+    color: var(--warm);
+    letter-spacing: 4px;
+    margin-bottom: 20px;
+    animation: fadeUp 0.8s ease;
+  }
+  .hero h1 {
+    font-family: 'Noto Serif SC', serif;
+    font-size: clamp(3rem, 7vw, 5.5rem);
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+    animation: fadeUp 0.8s ease 0.15s both;
+  }
+  .hero-tagline {
+    font-size: clamp(1rem, 2.5vw, 1.25rem);
+    color: #6b6b6b;
+    margin-top: 16px;
+    max-width: 480px;
+    animation: fadeUp 0.8s ease 0.3s both;
+  }
+  .hero-scroll {
+    position: absolute;
+    bottom: 40px;
+    animation: bounce 2s infinite;
+  }
+  .hero-scroll span {
+    display: block;
+    width: 24px; height: 40px;
+    border: 2px solid var(--subtle);
+    border-radius: 12px;
+    position: relative;
+  }
+  .hero-scroll span::after {
+    content: '';
+    position: absolute;
+    top: 8px; left: 50%;
+    transform: translateX(-50%);
+    width: 4px; height: 8px;
+    background: var(--warm);
+    border-radius: 2px;
+    animation: scrollDot 2s infinite;
+  }
+
+  /* ── Sections ── */
+  section { padding: 100px 24px; }
+  .section-title {
+    text-align: center;
+    font-family: 'Noto Serif SC', serif;
+    font-size: 2.2rem;
+    font-weight: 600;
+    margin-bottom: 12px;
+    color: var(--ink);
+  }
+  .section-subtitle {
+    text-align: center;
+    color: #999;
+    font-size: 0.95rem;
+    margin-bottom: 60px;
+  }
+
+  .container { max-width: 900px; margin: 0 auto; }
+
+  /* ── About ── */
+  .about-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 48px;
+    align-items: center;
+  }
+  .about-avatar {
+    width: 100%;
+    aspect-ratio: 1;
+    max-width: 320px;
+    margin: 0 auto;
+    background: linear-gradient(135deg, var(--warm-light), var(--subtle));
+    border-radius: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Noto Serif SC', serif;
+    font-size: 5rem;
+    color: var(--warm);
+  }
+  .about-text h3 {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 1.6rem;
+    margin-bottom: 16px;
+  }
+  .about-text p {
+    color: #555;
+    margin-bottom: 12px;
+    font-size: 0.98rem;
+  }
+  .about-stats {
+    display: flex;
+    gap: 32px;
+    margin-top: 28px;
+  }
+  .about-stat {
+    text-align: center;
+  }
+  .about-stat .num {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--warm);
+  }
+  .about-stat .label {
+    font-size: 0.82rem;
+    color: #999;
+    margin-top: 4px;
+  }
+
+  /* ── Skills ── */
+  #skills { background: #faf7f2; }
+  .skills-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 24px;
+  }
+  .skill-card {
+    background: white;
+    padding: 36px 28px;
+    border-radius: 16px;
+    text-align: center;
+    transition: transform 0.3s, box-shadow 0.3s;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+  }
+  .skill-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+  }
+  .skill-icon {
+    font-size: 2.5rem;
+    margin-bottom: 16px;
+  }
+  .skill-card h4 {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 1.15rem;
+    margin-bottom: 8px;
+  }
+  .skill-card p {
+    font-size: 0.88rem;
+    color: #777;
+  }
+
+  /* ── Works ── */
+  .works-list {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .work-item {
+    background: white;
+    padding: 28px 32px;
+    border-radius: 14px;
+    border-left: 4px solid var(--warm);
+    transition: transform 0.25s, box-shadow 0.25s;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+  }
+  .work-item:hover {
+    transform: translateX(6px);
+    box-shadow: 0 6px 24px rgba(0,0,0,0.08);
+  }
+  .work-item .work-date {
+    font-size: 0.8rem;
+    color: var(--warm);
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+  }
+  .work-item h4 {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 1.2rem;
+    margin-bottom: 6px;
+  }
+  .work-item p {
+    font-size: 0.9rem;
+    color: #666;
+  }
+  .work-tags {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+  .work-tag {
+    font-size: 0.75rem;
+    padding: 3px 12px;
+    background: var(--warm-light);
+    color: var(--accent);
+    border-radius: 20px;
+  }
+
+  /* ── Contact ── */
+  #contact { background: #faf7f2; }
+  .contact-links {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .contact-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 28px;
+    border-radius: 40px;
+    font-size: 0.95rem;
+    text-decoration: none;
+    font-weight: 500;
+    transition: all 0.3s;
+    border: 1.5px solid var(--subtle);
+    color: var(--ink);
+    background: white;
+  }
+  .contact-btn:hover {
+    border-color: var(--warm);
+    color: var(--warm);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(193, 125, 75, 0.15);
+  }
+  .contact-btn.primary {
+    background: var(--warm);
+    color: white;
+    border-color: var(--warm);
+  }
+  .contact-btn.primary:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  /* ── Footer ── */
+  footer {
+    text-align: center;
+    padding: 40px 24px;
+    color: #bbb;
+    font-size: 0.85rem;
+  }
+
+  /* ── Animations ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(8px); }
+  }
+  @keyframes scrollDot {
+    0%  { opacity: 1; top: 8px; }
+    100%{ opacity: 0; top: 24px; }
+  }
+
+  /* scroll-reveal */
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    nav { padding: 14px 20px; }
+    .nav-links { gap: 18px; }
+    .about-grid { grid-template-columns: 1fr; }
+    .about-avatar { max-width: 200px; }
+    .about-stats { justify-content: center; }
+    section { padding: 64px 20px; }
+    .section-title { font-size: 1.8rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav id="nav">
+  <a href="#" class="nav-logo">小宇</a>
+  <ul class="nav-links">
+    <li><a href="#about">关于我</a></li>
+    <li><a href="#skills">技能</a></li>
+    <li><a href="#works">作品</a></li>
+    <li><a href="#contact">联系</a></li>
+  </ul>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <p class="hero-greeting">HELLO, WORLD</p>
+  <h1>你好，我是小宇</h1>
+  <p class="hero-tagline">
+    一个热爱写作的学生，用文字探索世界、表达思考，记录成长中的每一个瞬间。
+  </p>
+  <div class="hero-scroll">
+    <span></span>
+  </div>
+</section>
+
+<!-- About -->
+<section id="about">
+  <div class="container">
+    <h2 class="section-title reveal">关于我</h2>
+    <p class="section-subtitle reveal">用文字搭建内心世界的桥梁</p>
+    <div class="about-grid">
+      <div class="about-avatar reveal">✍️</div>
+      <div class="about-text reveal">
+        <h3>小宇，一个笔尖上的追梦人</h3>
+        <p>
+          我是一名在读学生，同时也是文字的忠实爱好者。从日记到散文，从短篇故事到随笔评论——写作陪伴我走过了无数个日夜。
+        </p>
+        <p>
+          我相信每一个文字都有温度，每一篇文章都是一次与读者心灵的对话。用心观察生活，用笔记录感动，这就是我。
+        </p>
+        <div class="about-stats">
+          <div class="about-stat">
+            <div class="num">15+</div>
+            <div class="label">已发布文章</div>
+          </div>
+          <div class="about-stat">
+            <div class="num">3年</div>
+            <div class="label">写作历程</div>
+          </div>
+          <div class="about-stat">
+            <div class="num">∞</div>
+            <div class="label">创作热情</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Skills -->
+<section id="skills">
+  <div class="container">
+    <h2 class="section-title reveal">写作能力</h2>
+    <p class="section-subtitle reveal">我擅长用不同方式表达</p>
+    <div class="skills-grid">
+      <div class="skill-card reveal">
+        <div class="skill-icon">📝</div>
+        <h4>散文随笔</h4>
+        <p>记录生活点滴，以细腻的笔触描绘日常中的温暖与感动</p>
+      </div>
+      <div class="skill-card reveal">
+        <div class="skill-icon">📖</div>
+        <h4>短篇故事</h4>
+        <p>构建有趣的叙事世界，让人物在笔下鲜活起来</p>
+      </div>
+      <div class="skill-card reveal">
+        <div class="skill-icon">📰</div>
+        <h4>评论与观点</h4>
+        <p>对热点事件和社会议题提出独立的思考与见解</p>
+      </div>
+      <div class="skill-card reveal">
+        <div class="skill-icon">🎤</div>
+        <h4>演讲与表达</h4>
+        <p>将文字转化为有感染力的口语表达，参与校园演讲与辩论</p>
+      </div>
+      <div class="skill-card reveal">
+        <div class="skill-icon">📚</div>
+        <h4>阅读与赏析</h4>
+        <p>深度阅读文学作品，撰写书评与读书笔记</p>
+      </div>
+      <div class="skill-card reveal">
+        <div class="skill-icon">✨</div>
+        <h4>创意写作</h4>
+        <p>不受束缚地发挥想象力，探索文字表达的无限可能</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Works -->
+<section id="works">
+  <div class="container">
+    <h2 class="section-title reveal">作品展示</h2>
+    <p class="section-subtitle reveal">一些我用心写下的文字</p>
+    <div class="works-list">
+      <div class="work-item reveal">
+        <div class="work-date">2026.07</div>
+        <h4>夏夜随想</h4>
+        <p>一个关于夏天、星空和成长的散文，记录高考后的那个暑假里对未来最真实的憧憬与不安。</p>
+        <div class="work-tags">
+          <span class="work-tag">散文</span>
+          <span class="work-tag">成长</span>
+          <span class="work-tag">青春</span>
+        </div>
+      </div>
+      <div class="work-item reveal">
+        <div class="work-date">2026.05</div>
+        <h4>那盏不灭的灯</h4>
+        <p>一个以老家巷口路灯为线索的短篇故事，讲述三代人之间未曾说出口的爱与守候。</p>
+        <div class="work-tags">
+          <span class="work-tag">短篇故事</span>
+          <span class="work-tag">家庭</span>
+          <span class="work-tag">温情</span>
+        </div>
+      </div>
+      <div class="work-item reveal">
+        <div class="work-date">2026.03</div>
+        <h4>数字时代，我们还需要纸笔吗？</h4>
+        <p>一篇关于数字化浪潮下书写方式变迁的评论文章，探讨手写与打字对于思维方式的深层影响。</p>
+        <div class="work-tags">
+          <span class="work-tag">评论</span>
+          <span class="work-tag">科技</span>
+          <span class="work-tag">思考</span>
+        </div>
+      </div>
+      <div class="work-item reveal">
+        <div class="work-date">2025.12</div>
+        <h4>写给未来的自己</h4>
+        <p>一封跨越时间的信，写给五年后的自己——关于梦想、初心，和那些不想被遗忘的小事。</p>
+        <div class="work-tags">
+          <span class="work-tag">书信</span>
+          <span class="work-tag">自我</span>
+          <span class="work-tag">梦想</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Contact -->
+<section id="contact">
+  <div class="container">
+    <h2 class="section-title reveal">与我联系</h2>
+    <p class="section-subtitle reveal">欢迎交流写作、阅读或任何有趣的话题</p>
+    <div class="contact-links reveal">
+      <a href="https://github.com/amlkamlk666-dev" target="_blank" rel="noopener" class="contact-btn">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.385-1.335-1.755-1.335-1.755-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.605-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 21.795 24 17.295 24 12 24 5.37 18.63 0 12 0z"/></svg>
+        GitHub
+      </a>
+      <a href="mailto:amlkamlk666@example.com" class="contact-btn primary">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 4L12 13 2 4"/></svg>
+        邮件联系
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer>
+  <p>&copy; 2026 小宇 · 用心书写每一天</p>
+</footer>
+
+<script>
+  // Scroll reveal
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+      }
+    });
+  }, { threshold: 0.15 });
+
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+  // Nav scroll effect
+  window.addEventListener('scroll', () => {
+    document.getElementById('nav').classList.toggle('scrolled', window.scrollY > 60);
+  });
+
+  // Smooth scroll for nav links
+  document.querySelectorAll('a[href^="#"]').forEach(link => {
+    link.addEventListener('click', e => {
+      e.preventDefault();
+      const target = document.querySelector(link.getAttribute('href'));
+      if (target) target.scrollIntoView({ behavior: 'smooth' });
+    });
+  });
+</script>
+
+</body>
+</html>
