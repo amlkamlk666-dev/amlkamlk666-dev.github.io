@@ -23,15 +23,6 @@ const WorksSection = () => {
 
       <OptionWheel
         items={works.themes.map((t) => `${t.icon}  ${t.title}`)}
-        defaultSelected={0}
-        side="right"
-        inset={24}
-        fontSize={3.2}
-        spacing={1.5}
-        textColor="rgba(255,255,255,0.2)"
-        activeColor="#a78bfa"
-        smoothing={250}
-        loop={false}
         onChange={handleChange}
       />
 

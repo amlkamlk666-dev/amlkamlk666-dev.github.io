@@ -1,47 +1,27 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useCallback } from 'react';
 
 interface Props {
   items: string[];
-  defaultSelected?: number;
-  textColor?: string;
-  activeColor?: string;
-  side?: 'left' | 'right';
-  fontSize?: number;
-  spacing?: number;
-  smoothing?: number;
-  inset?: number;
-  loop?: boolean;
   onChange?: (index: number, item: string) => void;
 }
 
-const OptionWheel: React.FC<Props> = ({
-  items,
-  defaultSelected = 0,
-  textColor = 'rgba(255,255,255,0.25)',
-  activeColor = '#ffffff',
-  side = 'left',
-  fontSize = 14,
-  spacing = 1.4,
-  smoothing = 200,
-  inset = 80,
-  loop = false,
-  onChange,
-}) => {
-  const [selected, setSelected] = useState(defaultSelected);
+const ITEM_H = 52; // pixels per item
+const VISIBLE = 7; // total visible slots
+
+const OptionWheel: React.FC<Props> = ({ items, onChange }) => {
+  const [selected, setSelected] = useState(0);
   const [dragY, setDragY] = useState(0);
   const [dragging, setDragging] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
   const startY = useRef(0);
-  const itemH = fontSize * spacing * 4;
 
-  const clamp = (i: number) => loop ? ((i % items.length) + items.length) % items.length : Math.max(0, Math.min(i, items.length - 1));
+  const clamp = (i: number) => Math.max(0, Math.min(i, items.length - 1));
 
   const snapTo = useCallback((idx: number) => {
     const next = clamp(idx);
     setSelected(next);
     setDragY(0);
-    onChange?.(next, items[next]);
-  }, [items, loop, onChange]);
+    if (next !== selected) onChange?.(next, items[next]);
+  }, [items, selected, onChange]);
 
   const onPointerDown = (e: React.PointerEvent) => {
     setDragging(true);
@@ -57,7 +37,7 @@ const OptionWheel: React.FC<Props> = ({
   const onPointerUp = () => {
     if (!dragging) return;
     setDragging(false);
-    if (Math.abs(dragY) > itemH / 3) {
+    if (Math.abs(dragY) > ITEM_H / 3) {
       snapTo(selected + (dragY > 0 ? -1 : 1));
     } else {
       setDragY(0);
@@ -65,32 +45,22 @@ const OptionWheel: React.FC<Props> = ({
   };
 
   const onWheel = (e: React.WheelEvent) => {
-    if (Math.abs(e.deltaY) > 15) snapTo(selected + (e.deltaY > 0 ? 1 : -1));
+    if (Math.abs(e.deltaY) > 10) snapTo(selected + (e.deltaY > 0 ? 1 : -1));
   };
 
-  // Render visible items only
-  const visibleRange = 4;
-  const renderItems: number[] = [];
-  for (let i = selected - visibleRange; i <= selected + visibleRange; i++) {
-    const idx = loop ? clamp(i) : i;
-    if (idx >= 0 && idx < items.length && !renderItems.includes(idx)) renderItems.push(idx);
-  }
+  const containerH = ITEM_H * VISIBLE;
 
   return (
     <div
-      ref={containerRef}
-      className="fixed z-40 select-none"
+      className="fixed z-40 select-none flex flex-col items-center justify-center"
       style={{
-        [side]: `${inset}px`,
+        right: 16,
         top: '50%',
         transform: 'translateY(-50%)',
-        height: `${itemH * 9}px`,
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        pointerEvents: 'auto',
+        height: containerH,
+        width: 160,
         cursor: 'grab',
+        pointerEvents: 'auto',
       }}
       onWheel={onWheel}
       onPointerDown={onPointerDown}
@@ -98,48 +68,40 @@ const OptionWheel: React.FC<Props> = ({
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
     >
-      {/* Center highlight bar */}
+      {/* Highlight bar */}
       <div
-        className="absolute pointer-events-none rounded"
+        className="absolute left-0 right-0 pointer-events-none rounded"
         style={{
-          left: 0, right: 0,
           top: '50%',
           transform: 'translateY(-50%)',
-          height: `${itemH * 0.8}px`,
-          background: side === 'left'
-            ? 'linear-gradient(90deg, rgba(99,102,241,0.18), transparent)'
-            : 'linear-gradient(270deg, rgba(99,102,241,0.18), transparent)',
-          [side === 'left' ? 'borderLeft' : 'borderRight']: '2px solid rgba(99,102,241,0.5)',
+          height: ITEM_H - 4,
+          background: 'linear-gradient(270deg, rgba(99,102,241,0.2), transparent 70%)',
+          borderRight: '2px solid rgba(167,139,250,0.6)',
         }}
       />
 
       {items.map((item, i) => {
         const diff = i - selected;
-        const adjustedDiff = diff + dragY / itemH;
-        const absDiff = Math.abs(adjustedDiff);
+        const adj = diff + dragY / ITEM_H;
+        const abs = Math.abs(adj);
+        if (abs > 3.5 && !dragging) return null;
 
-        if (absDiff > visibleRange && !dragging) return null;
-
-        const y = adjustedDiff * itemH;
-        const rot = adjustedDiff * 5;
-        const x = adjustedDiff * adjustedDiff * 6 * (side === 'left' ? -1 : 1);
-        const op = 1 - absDiff * 0.22;
-        const bl = absDiff * 1.5;
-        const isActive = absDiff < 0.4 && !dragging;
+        const y = adj * ITEM_H;
+        const op = Math.max(0.08, 1 - abs * 0.28);
+        const bl = abs < 0.5 ? 0 : abs * 2;
+        const isActive = abs < 0.5;
 
         return (
           <div
             key={item}
-            className="absolute left-1/2 whitespace-nowrap font-medium"
+            className="absolute w-full text-right pr-6 font-medium whitespace-nowrap"
             style={{
-              fontSize: `${fontSize * 4}px`,
               top: '50%',
-              color: isActive ? activeColor : textColor,
-              transform: `translate(-50%, -50%) translateY(${y}px) translateX(${x}px) rotate(${rot}deg)`,
+              fontSize: isActive ? '1.35rem' : '0.85rem',
+              color: isActive ? '#c4b5fd' : `rgba(255,255,255,${op.toFixed(2)})`,
+              transform: `translateY(calc(-50% + ${y}px))`,
               filter: `blur(${bl}px)`,
-              opacity: dragging ? Math.max(0.4, op) : op,
-              transition: dragging ? 'none' : `all ${smoothing}ms cubic-bezier(0.22, 0.61, 0.36, 1)`,
-              cursor: 'pointer',
+              transition: dragging ? 'none' : 'all 280ms cubic-bezier(0.22, 0.61, 0.36, 1)',
             }}
             onClick={() => !dragging && snapTo(i)}
           >
