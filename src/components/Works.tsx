@@ -69,7 +69,7 @@ const WorksSection = () => {
 
         {/* Wheel — right side, sticky */}
         {wheelVisible && (
-          <div style={{ width: 160, flexShrink: 0, position: 'sticky', top: 100 }}>
+          <div style={{ width: 220, flexShrink: 0 }}>
             <OptionWheel items={works.themes.map((t) => `${t.icon}  ${t.title}`)} onChange={handleChange} />
           </div>
         )}
