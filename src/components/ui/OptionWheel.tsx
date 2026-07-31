@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 
 interface Props {
   items: string[];
@@ -8,46 +8,53 @@ interface Props {
 const OptionWheel: React.FC<Props> = ({ items, onChange }) => {
   const [selected, setSelected] = useState(0);
   const [hovered, setHovered] = useState(false);
+  const wheelRef = useRef<HTMLDivElement>(null);
   const selRef = useRef(selected);
   selRef.current = selected;
   const accRef = useRef(0);
 
-  const RADIUS = 140;
+  const RADIUS = 180;
   const ARC_SPAN = 50;
   const step = ARC_SPAN / Math.max(items.length - 1, 1);
   const CENTER = 180;
 
-  const clamp = (i: number) => Math.max(0, Math.min(i, items.length - 1));
-
   const snapTo = useCallback((i: number) => {
-    const n = clamp(i);
+    const n = Math.max(0, Math.min(i, items.length - 1));
     if (n !== selRef.current) { setSelected(n); onChange?.(n, items[n]); }
   }, [items, onChange]);
 
-  // Wheel only on the wheel container — not global
-  const onWheel = (e: React.WheelEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    accRef.current += e.deltaY;
-    if (Math.abs(accRef.current) > 30) {
-      snapTo(selRef.current + (accRef.current > 0 ? 1 : -1));
-      accRef.current = 0;
-    }
-  };
+  // Non-passive wheel listener to actually prevent scroll
+  useEffect(() => {
+    const el = wheelRef.current;
+    if (!el) return;
+
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      accRef.current += e.deltaY;
+      if (Math.abs(accRef.current) > 30) {
+        snapTo(selRef.current + (accRef.current > 0 ? 1 : -1));
+        accRef.current = 0;
+      }
+    };
+
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [snapTo]);
 
   return (
     <div
-      className="select-none flex flex-col items-end justify-center"
+      ref={wheelRef}
+      className="fixed z-40 select-none flex flex-col items-end justify-center"
       style={{
-        width: RADIUS + 70,
+        right: 12,
+        top: '50%',
+        transform: 'translateY(-50%)',
+        width: RADIUS + 80,
         height: RADIUS * 2 + 80,
-        position: 'sticky',
-        top: 100,
-        cursor: 'grab',
       }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => { setHovered(false); accRef.current = 0; }}
-      onWheel={onWheel}
     >
       {/* Hover indicator */}
       {hovered && (
@@ -58,8 +65,8 @@ const OptionWheel: React.FC<Props> = ({ items, onChange }) => {
             top: '50%',
             transform: 'translateY(-50%)',
             width: 4,
-            height: RADIUS * 2 - 40,
-            background: 'linear-gradient(180deg, transparent, rgba(196,181,253,0.5), transparent)',
+            height: RADIUS * 2 - 50,
+            background: 'linear-gradient(180deg, transparent, rgba(196,181,253,0.55), transparent)',
             borderRadius: 2,
           }}
         />
@@ -80,11 +87,11 @@ const OptionWheel: React.FC<Props> = ({ items, onChange }) => {
             style={{
               right: 8,
               top: '50%',
-              fontSize: active ? '1.3rem' : '0.82rem',
-              color: active ? '#c4b5fd' : `rgba(255,255,255,${Math.max(0.06, 1 - d * 0.26).toFixed(2)})`,
-              transform: `translate(${cx - 10}px, calc(-50% + ${cy}px))`,
-              filter: active ? 'none' : `blur(${d * 0.6}px)`,
-              transition: 'all 400ms cubic-bezier(0.25, 0.46, 0.45, 0.94)',
+              fontSize: active ? '1.45rem' : '0.88rem',
+              color: active ? '#c4b5fd' : `rgba(255,255,255,${Math.max(0.05, 1 - d * 0.24).toFixed(2)})`,
+              transform: `translate(${cx - 12}px, calc(-50% + ${cy}px))`,
+              filter: active ? 'none' : `blur(${d * 0.55}px)`,
+              transition: 'all 420ms cubic-bezier(0.25, 0.46, 0.45, 0.94)',
               fontFamily: "'Times New Roman', 'Noto Serif SC', serif",
             }}
             onClick={() => snapTo(i)}
