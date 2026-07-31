@@ -21,8 +21,8 @@ export default {
         },
       },
       fontFamily: {
-        serif: ['Noto Serif SC', 'serif'],
-        sans: ['Noto Sans SC', 'sans-serif'],
+        serif: ['Times New Roman', 'Noto Serif SC', 'serif'],
+        sans: ['Times New Roman', 'Noto Sans SC', 'sans-serif'],
       },
  keyframes: {
         'fade-up': {

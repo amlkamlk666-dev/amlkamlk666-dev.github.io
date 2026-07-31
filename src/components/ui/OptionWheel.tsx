@@ -5,21 +5,24 @@ interface Props {
   onChange?: (index: number, item: string) => void;
 }
 
-const ITEM_H = 52; // pixels per item
-const VISIBLE = 7; // total visible slots
-
 const OptionWheel: React.FC<Props> = ({ items, onChange }) => {
   const [selected, setSelected] = useState(0);
-  const [dragY, setDragY] = useState(0);
+  const [dragAngle, setDragAngle] = useState(0);
   const [dragging, setDragging] = useState(false);
   const startY = useRef(0);
+  const centerRef = useRef<HTMLDivElement>(null);
+
+  const RADIUS = 180;
+  const ARC_START = 200; // degrees - start of arc (top is 270)
+  const ARC_END = 340;   // degrees - end of arc
+  const ARC_SPAN = ARC_END - ARC_START;
 
   const clamp = (i: number) => Math.max(0, Math.min(i, items.length - 1));
 
   const snapTo = useCallback((idx: number) => {
     const next = clamp(idx);
     setSelected(next);
-    setDragY(0);
+    setDragAngle(0);
     if (next !== selected) onChange?.(next, items[next]);
   }, [items, selected, onChange]);
 
@@ -31,16 +34,18 @@ const OptionWheel: React.FC<Props> = ({ items, onChange }) => {
 
   const onPointerMove = (e: React.PointerEvent) => {
     if (!dragging) return;
-    setDragY(e.clientY - startY.current);
+    setDragAngle(e.clientY - startY.current);
   };
 
   const onPointerUp = () => {
     if (!dragging) return;
     setDragging(false);
-    if (Math.abs(dragY) > ITEM_H / 3) {
-      snapTo(selected + (dragY > 0 ? -1 : 1));
+    const stepAngle = ARC_SPAN / Math.max(items.length - 1, 1);
+    const steps = Math.round(dragAngle / stepAngle);
+    if (Math.abs(steps) > 0) {
+      snapTo(selected - steps);
     } else {
-      setDragY(0);
+      setDragAngle(0);
     }
   };
 
@@ -48,19 +53,29 @@ const OptionWheel: React.FC<Props> = ({ items, onChange }) => {
     if (Math.abs(e.deltaY) > 10) snapTo(selected + (e.deltaY > 0 ? 1 : -1));
   };
 
-  const containerH = ITEM_H * VISIBLE;
+  const stepAngle = ARC_SPAN / Math.max(items.length - 1, 1);
+
+  const getItemPosition = (index: number) => {
+    const baseAngle = ARC_START + index * stepAngle;
+    const adjustedAngle = baseAngle + dragAngle;
+    const rad = (adjustedAngle * Math.PI) / 180;
+    const x = Math.cos(rad) * RADIUS;
+    const y = Math.sin(rad) * RADIUS;
+    return { x, y, angle: adjustedAngle };
+  };
 
   return (
     <div
-      className="fixed z-40 select-none flex flex-col items-center justify-center"
+      ref={centerRef}
+      className="fixed z-40 select-none"
       style={{
-        right: 16,
+        right: 20,
         top: '50%',
         transform: 'translateY(-50%)',
-        height: containerH,
-        width: 160,
-        cursor: 'grab',
+        width: RADIUS + 120,
+        height: RADIUS + 80,
         pointerEvents: 'auto',
+        cursor: 'grab',
       }}
       onWheel={onWheel}
       onPointerDown={onPointerDown}
@@ -68,40 +83,37 @@ const OptionWheel: React.FC<Props> = ({ items, onChange }) => {
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
     >
-      {/* Highlight bar */}
+      {/* Center point indicator */}
       <div
-        className="absolute left-0 right-0 pointer-events-none rounded"
+        className="absolute rounded-full bg-stellar-blue/30"
         style={{
+          width: 8, height: 8,
+          right: 0,
           top: '50%',
-          transform: 'translateY(-50%)',
-          height: ITEM_H - 4,
-          background: 'linear-gradient(270deg, rgba(99,102,241,0.2), transparent 70%)',
-          borderRight: '2px solid rgba(167,139,250,0.6)',
+          transform: 'translate(50%, -50%)',
         }}
       />
 
       {items.map((item, i) => {
-        const diff = i - selected;
-        const adj = diff + dragY / ITEM_H;
-        const abs = Math.abs(adj);
-        if (abs > 3.5 && !dragging) return null;
-
-        const y = adj * ITEM_H;
-        const op = Math.max(0.08, 1 - abs * 0.28);
-        const bl = abs < 0.5 ? 0 : abs * 2;
-        const isActive = abs < 0.5;
+        const { x, y, angle } = getItemPosition(i);
+        const dist = Math.abs(i - selected - dragAngle / stepAngle);
+        const isActive = dist < 0.4;
+        const opacity = Math.max(0.08, 1 - dist * 0.25);
+        const scale = isActive ? 1.15 : Math.max(0.7, 1 - dist * 0.1);
 
         return (
           <div
             key={item}
-            className="absolute w-full text-right pr-6 font-medium whitespace-nowrap"
+            className="absolute whitespace-nowrap font-medium"
             style={{
-              top: '50%',
-              fontSize: isActive ? '1.35rem' : '0.85rem',
-              color: isActive ? '#c4b5fd' : `rgba(255,255,255,${op.toFixed(2)})`,
-              transform: `translateY(calc(-50% + ${y}px))`,
-              filter: `blur(${bl}px)`,
-              transition: dragging ? 'none' : 'all 280ms cubic-bezier(0.22, 0.61, 0.36, 1)',
+              right: -x,
+              top: `calc(50% - ${y}px)`,
+              fontSize: isActive ? '1.25rem' : '0.8rem',
+              color: isActive ? '#c4b5fd' : `rgba(255,255,255,${opacity.toFixed(2)})`,
+              transform: `translate(50%, -50%) scale(${scale})`,
+              filter: isActive ? 'none' : `blur(${dist * 1.2}px)`,
+              transition: dragging ? 'none' : 'all 300ms cubic-bezier(0.22, 0.61, 0.36, 1)',
+              fontFamily: "'Times New Roman', 'Noto Serif SC', serif",
             }}
             onClick={() => !dragging && snapTo(i)}
           >
