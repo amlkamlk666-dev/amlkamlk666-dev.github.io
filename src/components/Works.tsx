@@ -1,10 +1,23 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { works } from '@/data/content';
 import OptionWheel from '@/components/ui/OptionWheel';
 
 const WorksSection = () => {
   const [activeTheme, setActiveTheme] = useState(0);
   const [fade, setFade] = useState(false);
+  const [wheelVisible, setWheelVisible] = useState(false);
+  const sectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      ([entry]) => setWheelVisible(entry.isIntersecting),
+      { threshold: 0.2 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
 
   const handleChange = (index: number) => {
     setFade(true);
@@ -17,14 +30,16 @@ const WorksSection = () => {
   const theme = works.themes[activeTheme];
 
   return (
-    <section id="works" className="section-container">
+    <section id="works" ref={sectionRef} className="section-container">
       <h2 className="section-title">{works.title}</h2>
       <p className="section-subtitle">滚动右侧滚轮切换主题</p>
 
-      <OptionWheel
-        items={works.themes.map((t) => `${t.icon}  ${t.title}`)}
-        onChange={handleChange}
-      />
+      {wheelVisible && (
+        <OptionWheel
+          items={works.themes.map((t) => `${t.icon}  ${t.title}`)}
+          onChange={handleChange}
+        />
+      )}
 
       <div className={`max-w-2xl mx-auto transition-opacity duration-300 ${fade ? 'opacity-0' : 'opacity-100'}`}>
         <div className="theme-divider reveal">
