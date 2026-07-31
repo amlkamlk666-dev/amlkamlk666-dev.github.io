@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 
-interface OptionWheelProps {
+interface Props {
   items: string[];
   defaultSelected?: number;
   textColor?: string;
@@ -8,190 +8,140 @@ interface OptionWheelProps {
   side?: 'left' | 'right';
   fontSize?: number;
   spacing?: number;
-  curve?: number;
-  tilt?: number;
-  blur?: number;
-  fade?: number;
   smoothing?: number;
   inset?: number;
   loop?: boolean;
-  draggable?: boolean;
-  soundUrl?: string;
-  soundVolume?: number;
   onChange?: (index: number, item: string) => void;
 }
 
-const OptionWheel: React.FC<OptionWheelProps> = ({
+const OptionWheel: React.FC<Props> = ({
   items,
   defaultSelected = 0,
-  textColor = '#a6a6a6',
+  textColor = 'rgba(255,255,255,0.25)',
   activeColor = '#ffffff',
   side = 'left',
   fontSize = 14,
   spacing = 1.4,
-  curve = 1,
-  tilt = 6,
-  blur = 2,
-  fade = 0.25,
   smoothing = 200,
   inset = 80,
-  loop = true,
-  draggable = true,
-  soundUrl,
-  soundVolume = 0.5,
+  loop = false,
   onChange,
 }) => {
   const [selected, setSelected] = useState(defaultSelected);
-  const [dragOffset, setDragOffset] = useState(0);
-  const [isDragging, setIsDragging] = useState(false);
-  const wheelRef = useRef<HTMLDivElement>(null);
-  const dragStart = useRef<number>(0);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [dragY, setDragY] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const startY = useRef(0);
+  const itemH = fontSize * spacing * 4;
 
-  useEffect(() => {
-    if (soundUrl) {
-      audioRef.current = new Audio(soundUrl);
-      audioRef.current.volume = soundVolume;
-    }
-  }, [soundUrl, soundVolume]);
+  const clamp = (i: number) => loop ? ((i % items.length) + items.length) % items.length : Math.max(0, Math.min(i, items.length - 1));
 
-  const playSound = () => {
-    if (audioRef.current) {
-      audioRef.current.currentTime = 0;
-      audioRef.current.play().catch(() => {});
-    }
-  };
+  const snapTo = useCallback((idx: number) => {
+    const next = clamp(idx);
+    setSelected(next);
+    setDragY(0);
+    onChange?.(next, items[next]);
+  }, [items, loop, onChange]);
 
-  const itemHeight = fontSize * spacing * 4;
-
-  const handleSelect = useCallback(
-    (index: number) => {
-      const clamped = loop
-        ? ((index % items.length) + items.length) % items.length
-        : Math.max(0, Math.min(index, items.length - 1));
-      if (clamped !== selected) {
-        setSelected(clamped);
-        playSound();
-        onChange?.(clamped, items[clamped]);
-      }
-    },
-    [items, selected, loop, onChange]
-  );
-
-  // Click handlers
-  const handleItemClick = (index: number) => {
-    if (!isDragging) handleSelect(index);
-  };
-
-  // Drag handlers
-  const handlePointerDown = (e: React.PointerEvent) => {
-    if (!draggable) return;
-    setIsDragging(true);
-    dragStart.current = e.clientY;
+  const onPointerDown = (e: React.PointerEvent) => {
+    setDragging(true);
+    startY.current = e.clientY;
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
   };
 
-  const handlePointerMove = (e: React.PointerEvent) => {
-    if (!isDragging) return;
-    const delta = e.clientY - dragStart.current;
-    setDragOffset(delta);
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (!dragging) return;
+    setDragY(e.clientY - startY.current);
   };
 
-  const handlePointerUp = (e: React.PointerEvent) => {
-    if (!isDragging) return;
-    setIsDragging(false);
-    const threshold = itemHeight / 3;
-    const steps = Math.round(dragOffset / itemHeight);
-    if (Math.abs(dragOffset) > threshold) {
-      handleSelect(selected - steps);
-    }
-    setDragOffset(0);
-  };
-
-  // Wheel scroll
-  const handleWheel = (e: React.WheelEvent) => {
-    e.preventDefault();
-    if (Math.abs(e.deltaY) > 20) {
-      handleSelect(selected + (e.deltaY > 0 ? 1 : -1));
+  const onPointerUp = () => {
+    if (!dragging) return;
+    setDragging(false);
+    if (Math.abs(dragY) > itemH / 3) {
+      snapTo(selected + (dragY > 0 ? -1 : 1));
+    } else {
+      setDragY(0);
     }
   };
 
-  const getItemStyle = (index: number) => {
-    const diff = index - selected;
-    const adjustedDiff = dragOffset / itemHeight;
-    const totalDiff = diff + adjustedDiff;
-
-    const yOffset = totalDiff * itemHeight;
-    const xOffset = Math.pow(totalDiff, 2) * curve * 8;
-    const rotation = totalDiff * tilt;
-
-    const distance = Math.abs(totalDiff);
-    const itemBlur = Math.min(distance * blur, 8);
-    const itemOpacity = 1 - Math.min(distance * fade, 1);
-    const isActive = distance < 0.3;
-
-    return {
-      transform: `translateY(${yOffset}px) translateX(${xOffset}px) rotate(${rotation}deg)`,
-      filter: `blur(${itemBlur}px)`,
-      opacity: itemOpacity,
-      color: isActive ? activeColor : textColor,
-      transition: isDragging ? 'none' : `all ${smoothing}ms cubic-bezier(0.22, 0.61, 0.36, 1)`,
-      cursor: draggable ? 'grab' : 'pointer',
-    };
+  const onWheel = (e: React.WheelEvent) => {
+    if (Math.abs(e.deltaY) > 15) snapTo(selected + (e.deltaY > 0 ? 1 : -1));
   };
 
-  const visibleRange = 5; // items to render above/below selected
+  // Render visible items only
+  const visibleRange = 4;
+  const renderItems: number[] = [];
+  for (let i = selected - visibleRange; i <= selected + visibleRange; i++) {
+    const idx = loop ? clamp(i) : i;
+    if (idx >= 0 && idx < items.length && !renderItems.includes(idx)) renderItems.push(idx);
+  }
 
   return (
     <div
-      ref={wheelRef}
-      className="fixed z-40 flex flex-col items-center justify-center select-none"
+      ref={containerRef}
+      className="fixed z-40 select-none"
       style={{
         [side]: `${inset}px`,
         top: '50%',
         transform: 'translateY(-50%)',
-        height: `${itemHeight * (visibleRange * 2 + 1)}px`,
-        overflow: 'hidden',
+        height: `${itemH * 9}px`,
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
         pointerEvents: 'auto',
+        cursor: 'grab',
       }}
-      onWheel={handleWheel}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerUp}
+      onWheel={onWheel}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
     >
-      {/* Center indicator */}
+      {/* Center highlight bar */}
       <div
-        className="absolute left-0 right-0 pointer-events-none"
+        className="absolute pointer-events-none rounded"
         style={{
+          left: 0, right: 0,
           top: '50%',
           transform: 'translateY(-50%)',
-          height: `${itemHeight * 0.8}px`,
-          background:
-            side === 'left'
-              ? 'linear-gradient(90deg, rgba(99,102,241,0.15) 0%, transparent 100%)'
-              : 'linear-gradient(270deg, rgba(99,102,241,0.15) 0%, transparent 100%)',
-          borderLeft: side === 'left' ? '2px solid rgba(99,102,241,0.4)' : 'none',
-          borderRight: side === 'right' ? '2px solid rgba(99,102,241,0.4)' : 'none',
-          borderRadius: 4,
+          height: `${itemH * 0.8}px`,
+          background: side === 'left'
+            ? 'linear-gradient(90deg, rgba(99,102,241,0.18), transparent)'
+            : 'linear-gradient(270deg, rgba(99,102,241,0.18), transparent)',
+          [side === 'left' ? 'borderLeft' : 'borderRight']: '2px solid rgba(99,102,241,0.5)',
         }}
       />
 
-      {items.map((item, index) => {
-        const diff = Math.abs(index - selected);
-        if (diff > visibleRange && !isDragging) return null;
+      {items.map((item, i) => {
+        const diff = i - selected;
+        const adjustedDiff = diff + dragY / itemH;
+        const absDiff = Math.abs(adjustedDiff);
+
+        if (absDiff > visibleRange && !dragging) return null;
+
+        const y = adjustedDiff * itemH;
+        const rot = adjustedDiff * 5;
+        const x = adjustedDiff * adjustedDiff * 6 * (side === 'left' ? -1 : 1);
+        const op = 1 - absDiff * 0.22;
+        const bl = absDiff * 1.5;
+        const isActive = absDiff < 0.4 && !dragging;
+
         return (
           <div
             key={item}
-            className="absolute whitespace-nowrap font-medium"
+            className="absolute left-1/2 whitespace-nowrap font-medium"
             style={{
               fontSize: `${fontSize * 4}px`,
-              left: '50%',
               top: '50%',
-              transformOrigin: 'center center',
-              ...getItemStyle(index),
+              color: isActive ? activeColor : textColor,
+              transform: `translate(-50%, -50%) translateY(${y}px) translateX(${x}px) rotate(${rot}deg)`,
+              filter: `blur(${bl}px)`,
+              opacity: dragging ? Math.max(0.4, op) : op,
+              transition: dragging ? 'none' : `all ${smoothing}ms cubic-bezier(0.22, 0.61, 0.36, 1)`,
+              cursor: 'pointer',
             }}
-            onClick={() => handleItemClick(index)}
+            onClick={() => !dragging && snapTo(i)}
           >
             {item}
           </div>

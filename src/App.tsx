@@ -9,49 +9,30 @@ import { site } from '@/data/content';
 
 const HorizonHeroSection = lazy(() => import('@/components/ui/horizon-hero-section'));
 
-const heroSections = [
-  { title: '星海', line1: '在想象边界之外，', line2: '是无限可能的宇宙' },
-  { title: '字宙', line1: '文字如星辰般闪耀，', line2: '每个故事都是一个星系' },
-];
-
 function App() {
   const revealObserver = useRef<IntersectionObserver | null>(null);
 
   const setupReveal = useCallback(() => {
     if (revealObserver.current) revealObserver.current.disconnect();
-
     revealObserver.current = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('visible');
-          }
-        });
-      },
+      (entries) => { entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add('visible'); }); },
       { threshold: 0.12 }
     );
-
     document.querySelectorAll('.reveal').forEach((el) => revealObserver.current!.observe(el));
   }, []);
 
   useEffect(() => {
     setupReveal();
-    // Re-observe after lazy-loaded components mount
     const timer = setTimeout(setupReveal, 2000);
-    return () => {
-      clearTimeout(timer);
-      revealObserver.current?.disconnect();
-    };
+    return () => { clearTimeout(timer); revealObserver.current?.disconnect(); };
   }, [setupReveal]);
 
-  // Smooth scroll
   useEffect(() => {
     const handler = (e: Event) => {
       const link = (e.target as HTMLElement).closest('a[href^="#"]');
       if (!link) return;
       e.preventDefault();
-      const target = document.querySelector(link.getAttribute('href')!);
-      if (target) target.scrollIntoView({ behavior: 'smooth' });
+      document.querySelector(link.getAttribute('href')!)?.scrollIntoView({ behavior: 'smooth' });
     };
     document.addEventListener('click', handler);
     return () => document.removeEventListener('click', handler);
@@ -75,7 +56,6 @@ function App() {
           greeting={site.greeting}
           heading={`你好，我是${site.author}`}
           tagline={site.tagline}
-          sections={heroSections}
         />
       </Suspense>
 
