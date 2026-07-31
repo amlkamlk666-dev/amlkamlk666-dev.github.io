@@ -31,13 +31,12 @@ const WorksSection = () => {
       <h2 className="section-title">{works.title}</h2>
       <p className="section-subtitle">鼠标移到右侧滚轮切换主题</p>
 
-      {/* Fixed wheel — independent from content flow */}
-      {wheelVisible && (
-        <OptionWheel
-          items={works.themes.map((t) => `${t.icon}  ${t.title}`)}
-          onChange={handleChange}
-        />
-      )}
+      {/* Fixed wheel — always mounted, animated in/out */}
+      <OptionWheel
+        items={works.themes.map((t) => `${t.icon}  ${t.title}`)}
+        visible={wheelVisible}
+        onChange={handleChange}
+      />
 
       <div className={`max-w-2xl mx-auto transition-opacity duration-300 ${fade ? 'opacity-0' : 'opacity-100'}`}>
         <div className="theme-divider reveal">

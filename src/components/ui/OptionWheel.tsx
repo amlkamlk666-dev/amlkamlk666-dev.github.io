@@ -2,10 +2,11 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 
 interface Props {
   items: string[];
+  visible: boolean;
   onChange?: (index: number, item: string) => void;
 }
 
-const OptionWheel: React.FC<Props> = ({ items, onChange }) => {
+const OptionWheel: React.FC<Props> = ({ items, visible, onChange }) => {
   const [selected, setSelected] = useState(0);
   const [hovered, setHovered] = useState(false);
   const wheelRef = useRef<HTMLDivElement>(null);
@@ -23,11 +24,15 @@ const OptionWheel: React.FC<Props> = ({ items, onChange }) => {
     if (n !== selRef.current) { setSelected(n); onChange?.(n, items[n]); }
   }, [items, onChange]);
 
-  // Non-passive wheel listener to actually prevent scroll
+  // Reset to first when becoming visible
+  useEffect(() => {
+    if (visible) { setSelected(0); accRef.current = 0; }
+  }, [visible]);
+
+  // Non-passive wheel listener
   useEffect(() => {
     const el = wheelRef.current;
     if (!el) return;
-
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       e.stopPropagation();
@@ -37,7 +42,6 @@ const OptionWheel: React.FC<Props> = ({ items, onChange }) => {
         accRef.current = 0;
       }
     };
-
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
   }, [snapTo]);
@@ -49,15 +53,17 @@ const OptionWheel: React.FC<Props> = ({ items, onChange }) => {
       style={{
         right: 12,
         top: '50%',
-        transform: 'translateY(-50%)',
+        transform: `translateY(-50%) translateX(${visible ? 0 : 60}px)`,
         width: RADIUS + 80,
         height: RADIUS * 2 + 80,
+        opacity: visible ? 1 : 0,
+        transition: 'opacity 0.5s ease, transform 0.5s cubic-bezier(0.22, 0.61, 0.36, 1)',
+        pointerEvents: visible ? 'auto' : 'none',
       }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => { setHovered(false); accRef.current = 0; }}
     >
-      {/* Hover indicator */}
-      {hovered && (
+      {hovered && visible && (
         <div
           className="absolute pointer-events-none rounded"
           style={{
