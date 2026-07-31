@@ -17,7 +17,7 @@ const OptionWheel: React.FC<Props> = ({ items, visible, onChange }) => {
   const RADIUS = 180;
   const ARC_SPAN = 50;
   const step = ARC_SPAN / Math.max(items.length - 1, 1);
-  const CENTER = 90; // pointing up — item 0 at top, fanning down
+  const CENTER = 180;
 
   const snapTo = useCallback((i: number) => {
     const n = Math.max(0, Math.min(i, items.length - 1));
@@ -80,9 +80,9 @@ const OptionWheel: React.FC<Props> = ({ items, visible, onChange }) => {
 
       {items.map((item, i) => {
         const off = i - selected;
-        const rad = (CENTER + off * step) * Math.PI / 180;
+        const rad = (CENTER + ARC_SPAN / 2 - off * step) * Math.PI / 180;
         const cx = Math.cos(rad) * RADIUS;
-        const cy = -Math.sin(rad) * RADIUS;
+        const cy = Math.sin(rad) * RADIUS; // item 0 highest
         const d = Math.abs(off);
         const active = d < 0.5;
 
